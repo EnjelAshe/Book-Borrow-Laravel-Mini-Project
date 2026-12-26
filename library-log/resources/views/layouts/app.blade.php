@@ -13,11 +13,9 @@
         <a class="navbar-brand" href="{{ route('books.index') }}">Library Log</a>
         <div class="navbar-nav">
             <a class="nav-link" href="{{ route('books.index') }}">Books</a>
+            <a class="nav-link" href="{{ route('borrowings.create') }}">Borrow a Book</a>
 
-            {{-- Day 4: change href to {{ route('borrowings.create') }} --}}
-            <a class="nav-link" href="#">Borrow a Book</a>
-
-            {{-- Day 4: change href to {{ route('borrowings.index') }} --}}
+            {{-- Day 5: change href to {{ route('borrowings.index') }} --}}
             <a class="nav-link" href="#">Borrowing Log</a>
         </div>
     </div>
