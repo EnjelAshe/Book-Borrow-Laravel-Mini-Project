@@ -6,6 +6,22 @@
     <a href="{{ route('borrowings.create') }}" class="btn btn-primary">Borrow a Book</a>
 </div>
 
+{{-- Status filter --}}
+<ul class="nav nav-pills mb-3">
+    @foreach(['all' => 'All', 'borrowed' => 'Borrowed', 'overdue' => 'Overdue', 'returned' => 'Returned'] as $key => $label)
+        <li class="nav-item">
+            <a class="nav-link {{ $status === $key ? 'active' : '' }}"
+               href="{{ route('borrowings.index', ['status' => $key]) }}">
+                {{ $label }}
+                <span class="badge rounded-pill {{ $status === $key ? 'text-bg-light' : 'text-bg-secondary' }}">
+                    {{ $counts[$key] }}
+                </span>
+            </a>
+        </li>
+    @endforeach
+</ul>
+
+<div class="table-responsive">
 <table class="table table-bordered bg-white align-middle">
     <thead class="table-light">
         <tr>
@@ -20,7 +36,7 @@
     </thead>
     <tbody>
     @forelse($borrowings as $borrowing)
-        <tr class="{{ $borrowing->status === 'Overdue' ? 'table-danger' : '' }}">
+        <tr class="{{ $borrowing->status === 'Overdue' ? 'table-danger row-overdue' : '' }}">
             <td>{{ $borrowing->book->title }}</td>
             <td>{{ $borrowing->borrower_name }}</td>
             <td>{{ $borrowing->borrower_id_number }}</td>
@@ -49,9 +65,16 @@
         </tr>
     @empty
         <tr>
-            <td colspan="7" class="text-center">No borrowing records yet.</td>
+            <td colspan="7" class="text-center text-muted py-4">
+                @if($status === 'all')
+                    No borrowing records yet.
+                @else
+                    No {{ $status }} records found.
+                @endif
+            </td>
         </tr>
     @endforelse
     </tbody>
 </table>
+</div>
 @endsection

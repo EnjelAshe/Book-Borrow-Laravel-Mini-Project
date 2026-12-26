@@ -9,15 +9,43 @@ use Illuminate\Support\Facades\DB;
 
 class BorrowingController extends Controller
 {
-    public function index()
+    private const STATUSES = ['all', 'borrowed', 'overdue', 'returned'];
+
+    public function index(Request $request)
     {
-        // with('book') loads every book in one extra query instead of one per row
-        $borrowings = Borrowing::with('book')
+        // Unknown values (for example ?status=banana) fall back to "all"
+        $status = $request->query('status', 'all');
+        if (! in_array($status, self::STATUSES, true)) {
+            $status = 'all';
+        }
+
+        $query = Borrowing::with('book');
+
+        if ($status === 'borrowed') {
+            // not returned and the due date has not passed
+            $query->whereNull('returned_at')->where('due_date', '>=', today()->toDateString());
+        } elseif ($status === 'overdue') {
+            // not returned and the due date has passed
+            $query->whereNull('returned_at')->where('due_date', '<', today()->toDateString());
+        } elseif ($status === 'returned') {
+            $query->whereNotNull('returned_at');
+        }
+
+        $borrowings = $query
             ->orderByDesc('borrowed_at')
             ->orderByDesc('id')
             ->get();
 
-        return view('borrowings.index', compact('borrowings'));
+        // Numbers shown on the filter tabs
+        $today = today()->toDateString();
+        $counts = [
+            'all' => Borrowing::count(),
+            'borrowed' => Borrowing::whereNull('returned_at')->where('due_date', '>=', $today)->count(),
+            'overdue' => Borrowing::whereNull('returned_at')->where('due_date', '<', $today)->count(),
+            'returned' => Borrowing::whereNotNull('returned_at')->count(),
+        ];
+
+        return view('borrowings.index', compact('borrowings', 'status', 'counts'));
     }
 
     public function create()
@@ -77,15 +105,17 @@ class BorrowingController extends Controller
 
             // Business Rule #5: a returned borrowing cannot be returned again
             if ($borrowing->returned_at !== null) {
-                return redirect()->route('borrowings.index')
-                    ->with('error', 'This book has already been returned.');
+                return back()->with('error', 'This book has already been returned.');
             }
 
             $borrowing->update(['returned_at' => today()]);
             $borrowing->book->increment('copies_available');
 
-            return redirect()->route('borrowings.index')
-                ->with('success', "\"{$borrowing->book->title}\" was returned by {$borrowing->borrower_name}.");
+            // back() keeps the filter the user was looking at
+            return back()->with(
+                'success',
+                "\"{$borrowing->book->title}\" was returned by {$borrowing->borrower_name}."
+            );
         });
     }
 }
