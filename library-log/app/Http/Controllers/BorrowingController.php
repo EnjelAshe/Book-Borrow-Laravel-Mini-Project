@@ -9,10 +9,15 @@ use Illuminate\Support\Facades\DB;
 
 class BorrowingController extends Controller
 {
-    // Day 5
     public function index()
     {
-        //
+        // with('book') loads every book in one extra query instead of one per row
+        $borrowings = Borrowing::with('book')
+            ->orderByDesc('borrowed_at')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('borrowings.index', compact('borrowings'));
     }
 
     public function create()
@@ -59,15 +64,28 @@ class BorrowingController extends Controller
 
             $book->decrement('copies_available');
 
-            // Day 5: change this redirect to route('borrowings.index')
-            return redirect()->route('books.index')
+            return redirect()->route('borrowings.index')
                 ->with('success', "\"{$book->title}\" was borrowed by {$validated['borrower_name']}.");
         });
     }
 
-    // Day 5
     public function returnBook(Borrowing $borrowing)
     {
-        //
+        return DB::transaction(function () use ($borrowing) {
+            // Re-read the record with a lock, so a second click or tab sees the latest state
+            $borrowing = Borrowing::with('book')->lockForUpdate()->findOrFail($borrowing->id);
+
+            // Business Rule #5: a returned borrowing cannot be returned again
+            if ($borrowing->returned_at !== null) {
+                return redirect()->route('borrowings.index')
+                    ->with('error', 'This book has already been returned.');
+            }
+
+            $borrowing->update(['returned_at' => today()]);
+            $borrowing->book->increment('copies_available');
+
+            return redirect()->route('borrowings.index')
+                ->with('success', "\"{$borrowing->book->title}\" was returned by {$borrowing->borrower_name}.");
+        });
     }
 }

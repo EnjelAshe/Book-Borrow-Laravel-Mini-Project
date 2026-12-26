@@ -14,9 +14,7 @@
         <div class="navbar-nav">
             <a class="nav-link" href="{{ route('books.index') }}">Books</a>
             <a class="nav-link" href="{{ route('borrowings.create') }}">Borrow a Book</a>
-
-            {{-- Day 5: change href to {{ route('borrowings.index') }} --}}
-            <a class="nav-link" href="#">Borrowing Log</a>
+            <a class="nav-link" href="{{ route('borrowings.index') }}">Borrowing Log</a>
         </div>
     </div>
 </nav>
